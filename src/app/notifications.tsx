@@ -1,34 +1,26 @@
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
-import { FigmaSvg } from '@/components/FigmaIcons';
-import { PageBanner } from '@/components/PageBanner';
-import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
+import { FontFamily, Palette, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
 export default function NotificationsScreen() {
-  const router = useRouter();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useApp();
 
   return (
     <AppBackground>
-      <AppHeader notificationsActive />
+      <AppHeader
+        variant="centerTitle"
+        title="الإشعارات"
+        notificationsActive
+      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        <PageBanner
-          title="الاشعارات"
-          icon={<FigmaSvg.IconBell width={22} height={22} />}
-        />
-
-        <View style={styles.controlsRow}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>رجوع</Text>
-          </Pressable>
+        <View style={styles.topActions}>
           <Pressable onPress={markAllNotificationsRead}>
             <Text style={styles.markAllText}>تحديد الكل كمقروء</Text>
           </Pressable>
@@ -53,26 +45,13 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: 10,
-    paddingTop: 14,
+    paddingTop: 10,
     paddingBottom: 50,
-    gap: 12,
+    gap: 10,
   },
-  controlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  topActions: {
+    alignItems: 'flex-start',
     paddingHorizontal: 6,
-  },
-  backBtn: {
-    backgroundColor: Palette.white70,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: Radii.lg,
-  },
-  backBtnText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: 12,
-    color: Palette.navy,
   },
   markAllText: {
     fontFamily: FontFamily.semiBold,
@@ -82,25 +61,28 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    padding: 16,
-    gap: 6,
+    borderRadius: 20,
+    borderWidth: 0.9,
+    borderColor: '#E1E3E4',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    gap: 4,
     alignItems: 'flex-end',
-    ...Shadows.card,
+    ...Shadows.soft,
   },
   cardUnread: {
-    borderWidth: 1.5,
     borderColor: Palette.teal,
+    borderWidth: 1.4,
   },
   title: {
-    fontFamily: FontFamily.bold,
-    fontSize: 15,
-    color: Palette.darkText,
+    fontFamily: FontFamily.semiBold,
+    fontSize: 14,
+    color: '#191C1D',
     textAlign: 'right',
   },
   body: {
     fontFamily: FontFamily.regular,
-    fontSize: 13,
+    fontSize: 12,
     color: Palette.mutedText,
     textAlign: 'right',
   },

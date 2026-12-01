@@ -1,88 +1,109 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
-import { FontFamily, Palette, Radii } from '@/constants/theme';
+import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
+export type HeaderVariant = 'home' | 'section' | 'centerTitle' | 'about';
+
 export function AppHeader({
+  variant = 'section',
+  title,
   notificationsActive = false,
-  hideSearch = false,
 }: {
+  variant?: HeaderVariant;
+  title?: string;
   notificationsActive?: boolean;
-  hideSearch?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, unreadCount, searchQuery, setSearchQuery } = useApp();
+  const { unreadCount } = useApp();
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
+  const renderBellButton = () => (
+    <Pressable
+      style={styles.circleBtn}
+      onPress={() => router.push('/notifications')}
+      accessibilityRole="button"
+      accessibilityLabel="الإشعارات">
+      {notificationsActive ? (
+        <FigmaSvg.IconNotifFilled width={22} height={22} />
+      ) : (
+        <FigmaSvg.IconNotifPro width={22} height={22} />
+      )}
+      {unreadCount > 0 && !notificationsActive && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{unreadCount}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+
+  const renderLeftBackButton = () => (
+    <Pressable
+      style={styles.circleBtn}
+      onPress={handleBack}
+      accessibilityRole="button"
+      accessibilityLabel="رجوع">
+      <FigmaSvg.IconArrowLeft width={24} height={24} />
+    </Pressable>
+  );
 
   return (
-    <View style={[styles.wrapper, { paddingTop: Math.max(insets.top, 14) + 6 }]}>
-      <View style={styles.topRow}>
-        <Pressable
-          style={styles.userPill}
-          onPress={() => router.push('/profile')}
-          accessibilityRole="button"
-          accessibilityLabel="الملف الشخصي">
-          <View style={styles.avatarWrap}>
-            <Image
-              source={FigmaImages.avatarDoctor}
-              style={styles.avatarImg}
-              contentFit="cover"
-              contentPosition="top"
-            />
-          </View>
-          <Text style={styles.userName} numberOfLines={1}>
-            {profile.name}
-          </Text>
-        </Pressable>
-
-        <Pressable onPress={() => router.replace('/')} accessibilityRole="button">
+    <View style={[styles.wrapper, { paddingTop: Math.max(insets.top, 14) + 10 }]}>
+      {variant === 'home' && (
+        <View style={styles.row}>
+          {renderBellButton()}
           <Image
             source={FigmaImages.logoHeader}
             style={styles.logo}
             contentFit="contain"
           />
-        </Pressable>
-      </View>
+        </View>
+      )}
 
-      {!hideSearch && (
-        <View style={styles.searchRow}>
-          <Pressable
-            style={[
-              styles.bellButton,
-              notificationsActive && styles.bellButtonActive,
-            ]}
-            onPress={() => router.push('/notifications')}
-            accessibilityRole="button"
-            accessibilityLabel="الإشعارات">
-            {notificationsActive ? (
-              <FigmaSvg.IconBellWhite width={25} height={24.75} />
-            ) : (
-              <FigmaSvg.IconBell width={25} height={24.75} />
-            )}
-            {unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount}</Text>
-              </View>
-            )}
-          </Pressable>
+      {variant === 'about' && (
+        <View style={styles.row}>
+          {renderLeftBackButton()}
+          <Image
+            source={FigmaImages.logoHeader}
+            style={styles.logo}
+            contentFit="contain"
+          />
+        </View>
+      )}
 
-          <View style={styles.searchBox}>
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="ابحث هنا عن أي شيء"
-              placeholderTextColor={Palette.tealMuted}
-              style={styles.searchInput}
-              textAlign="right"
-              returnKeyType="search"
-            />
-            <FigmaSvg.IconSearch width={24} height={24} />
+      {variant === 'section' && (
+        <View style={styles.row}>
+          {renderLeftBackButton()}
+          <View style={styles.titlePill}>
+            <Text style={styles.titlePillText}>{title}</Text>
           </View>
+        </View>
+      )}
+
+      {variant === 'centerTitle' && (
+        <View style={styles.row}>
+          {renderBellButton()}
+          <Text style={styles.centerTitleText}>{title}</Text>
+          <Pressable
+            style={styles.circleBtn}
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="رجوع">
+            <FigmaSvg.IconArrowCircleRight width={22} height={22} />
+          </Pressable>
         </View>
       )}
     </View>
@@ -92,70 +113,31 @@ export function AppHeader({
 const styles = StyleSheet.create({
   wrapper: {
     backgroundColor: Palette.headerGlass,
-    paddingBottom: 8,
-    paddingHorizontal: 10,
-    gap: 6,
+    paddingBottom: 12,
+    paddingHorizontal: 14,
   },
-  topRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    minHeight: 46,
   },
-  userPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Palette.white70,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radii.xl,
-  },
-  avatarWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    overflow: 'hidden',
-    backgroundColor: Palette.creamInput,
-  },
-  avatarImg: {
-    width: 26,
-    height: 26,
-  },
-  userName: {
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-    color: Palette.navy,
-    lineHeight: 24,
-  },
-  logo: {
-    width: 117,
-    height: 42,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 4,
-  },
-  bellButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+  circleBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: Palette.white,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-  },
-  bellButtonActive: {
-    backgroundColor: Palette.navy,
+    ...Shadows.soft,
   },
   badge: {
     position: 'absolute',
-    right: -1,
-    top: -3,
-    width: 18,
-    height: 18,
+    right: 0,
+    top: -2,
+    width: 17,
+    height: 17,
     borderRadius: 9,
     backgroundColor: Palette.navy,
     alignItems: 'center',
@@ -167,23 +149,28 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular,
     fontSize: 9,
     color: Palette.white,
-    lineHeight: 13,
+    lineHeight: 12,
   },
-  searchBox: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    paddingHorizontal: 12,
+  logo: {
+    width: 132,
     height: 46,
-    gap: 8,
   },
-  searchInput: {
-    flex: 1,
-    fontFamily: FontFamily.light,
-    fontSize: 15,
+  titlePill: {
+    backgroundColor: Palette.white,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: Radii.pill,
+    ...Shadows.soft,
+  },
+  titlePillText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 16,
     color: Palette.navy,
-    paddingVertical: 0,
+    lineHeight: 24,
+  },
+  centerTitleText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 17,
+    color: Palette.darkText,
   },
 });

@@ -141,7 +141,7 @@ export function AuthFlow() {
               <Pressable
                 style={styles.outlineAuthBtn}
                 onPress={() => setAuthStage('login')}>
-                <Text style={styles.outlineAuthBtnText}>تسجيل الدخول</Text>
+                <Text style={styles.outlineAuthBtnText}>إنشاء حساب</Text>
               </Pressable>
             </View>
           </ScrollView>

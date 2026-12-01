@@ -10,6 +10,8 @@ export interface CircleItem {
   currentSurah: string;
   type: 'حفظ' | 'مراجعة';
   location: string;
+  gender: string;
+  capacity: string;
   status: 'enrolled' | 'pending' | 'available';
 }
 
@@ -25,42 +27,12 @@ export interface SessionItem {
   rsvp: AttendanceChoice;
 }
 
-export interface MessageItem {
-  id: string;
-  sender: 'me' | 'other';
-  text: string;
-  dateGroup?: string;
-}
-
-export interface ThreadItem {
-  id: string;
-  name: string;
-  role: string;
-  avatarLetter: string;
-  preview: string;
-  messages: MessageItem[];
-}
-
 export interface NotificationItem {
   id: string;
   title: string;
   body: string;
   timestamp: string;
   read: boolean;
-}
-
-export type RequestCategory = 'تسميع' | 'سؤال للمعلم';
-export type RequestStatus = 'قيد الانتظار' | 'مقبول' | 'مرفوض';
-
-export interface RequestItem {
-  id: string;
-  category: RequestCategory;
-  circle: string;
-  surah?: string;
-  ayahRange?: string;
-  date: string;
-  notes: string;
-  status: RequestStatus;
 }
 
 export interface StudentProfile {
@@ -75,6 +47,26 @@ export interface StudentProfile {
   memorizedAmount: string;
   accountStatus: string;
   lastLogin: string;
+}
+
+export interface HifzRecordItem {
+  id: string;
+  passage: string;
+  grade: string;
+}
+
+export interface AttendanceLogItem {
+  id: string;
+  circle: string;
+  status: 'حاضر' | 'مغيب' | 'غائب';
+  excuse: string;
+  timestamp: string;
+}
+
+export interface LeaderboardEntry {
+  rank: string;
+  name: string;
+  isCurrentUser?: boolean;
 }
 
 export const INITIAL_PROFILE: StudentProfile = {
@@ -99,9 +91,11 @@ export const INITIAL_CIRCLES: CircleItem[] = [
     schedule: 'بعد المغرب يومياً',
     date: '2026-07-04',
     time: '22:40',
-    currentSurah: 'المسد',
+    currentSurah: 'طه',
     type: 'حفظ',
-    location: 'المركز الإسلامي',
+    location: 'جامعة 3',
+    gender: 'ذكور',
+    capacity: '10 / 20',
     status: 'enrolled',
   },
   {
@@ -111,9 +105,11 @@ export const INITIAL_CIRCLES: CircleItem[] = [
     schedule: 'بعد الفجر يومياً',
     date: '2026-07-05',
     time: '05:30',
-    currentSurah: 'طه',
+    currentSurah: 'المؤمنون',
     type: 'حفظ',
     location: 'قاعة المعلم',
+    gender: 'ذكور',
+    capacity: '14 / 20',
     status: 'enrolled',
   },
   {
@@ -126,6 +122,8 @@ export const INITIAL_CIRCLES: CircleItem[] = [
     currentSurah: 'الإسراء',
     type: 'مراجعة',
     location: 'عن بُعد',
+    gender: 'إناث',
+    capacity: '18 / 20',
     status: 'pending',
   },
   {
@@ -138,6 +136,8 @@ export const INITIAL_CIRCLES: CircleItem[] = [
     currentSurah: 'الكهف',
     type: 'حفظ',
     location: 'كلية الطب - قسنطينة',
+    gender: 'ذكور',
+    capacity: '8 / 20',
     status: 'available',
   },
 ];
@@ -147,113 +147,12 @@ export const INITIAL_SESSIONS: SessionItem[] = [
     id: 's1',
     circleTitle: 'حلقة المغرب',
     teacher: 'لينا المعلمة',
-    date: '2026-07-05',
-    time: '22:40',
-    mode: 'عن بُعد',
-    locationLabel: 'قاعة المعلم',
-    availableNow: true,
-    rsvp: 'pending',
-  },
-  {
-    id: 's2',
-    circleTitle: 'حلقة الفجر',
-    teacher: 'سعيد المعلم',
-    date: '2026-07-05',
-    time: '05:30',
-    mode: 'عن بُعد',
-    locationLabel: 'قاعة المعلم',
-    availableNow: true,
-    rsvp: 'pending',
-  },
-  {
-    id: 's3',
-    circleTitle: 'حلقة العصر',
-    teacher: 'نورة المعلمة',
-    date: '2026-07-06',
-    time: '17:15',
-    mode: 'عن بُعد',
-    locationLabel: 'قاعة المعلم',
-    availableNow: true,
-    rsvp: 'pending',
-  },
-  {
-    id: 's4',
-    circleTitle: 'حلقة المغرب',
-    teacher: 'لينا المعلمة',
-    date: '2026-07-07',
-    time: '22:40',
+    date: '2026-07-12',
+    time: '18:00',
     mode: 'عن بُعد',
     locationLabel: 'قاعة المعلم',
     availableNow: false,
     rsvp: 'pending',
-  },
-  {
-    id: 's5',
-    circleTitle: 'حلقة التثبيت الأسبوعية',
-    teacher: 'سعيد المعلم',
-    date: '2026-07-09',
-    time: '21:00',
-    mode: 'عن بُعد',
-    locationLabel: 'قاعة المعلم',
-    availableNow: false,
-    rsvp: 'pending',
-  },
-];
-
-export const INITIAL_THREADS: ThreadItem[] = [
-  {
-    id: 't1',
-    name: 'مدير النظام',
-    role: 'مشرف عام',
-    avatarLetter: 'ل',
-    preview: 'لقد أتممت حفظ 18 جزءًا، ويتبقى لك 12 جزءًا لإكمال حفظ القرآن الكريم.',
-    messages: [
-      { id: 'm1', sender: 'me', text: 'كم حفظت حتى الآن؟', dateGroup: '27/02/2027' },
-      {
-        id: 'm2',
-        sender: 'other',
-        text: 'لقد أتممت حفظ 18 جزءًا، ويتبقى لك 12 جزءًا لإكمال حفظ القرآن الكريم. أحسنت، استمر على هذا الإنجاز.',
-      },
-      { id: 'm3', sender: 'me', text: 'نسيت كلمة المرور.', dateGroup: 'أمس' },
-      {
-        id: 'm4',
-        sender: 'other',
-        text: 'لا بأس، يمكنك الضغط على "نسيت كلمة المرور" في صفحة تسجيل الدخول، ثم اتباع التعليمات لإعادة تعيينها.',
-      },
-      { id: 'm5', sender: 'me', text: 'كم بقي لي حتى أختم الحفظ؟', dateGroup: 'اليوم' },
-      {
-        id: 'm6',
-        sender: 'other',
-        text: 'لقد أنجزت 22 جزءًا من أصل 30، ويتبقى لك 8 أجزاء. استمر في المراجعة المنتظمة، فأنت تحقق تقدمًا رائعًا.',
-      },
-      { id: 'm7', sender: 'me', text: 'متى موعد الحلقة القادمة؟' },
-      {
-        id: 'm8',
-        sender: 'other',
-        text: 'موعد حلقتك القادمة هو اليوم الساعة 6:00 مساءً، ولا تنسَ مراجعة الورد المقرر قبل بدء الحلقة. وفقك الله.',
-      },
-    ],
-  },
-  {
-    id: 't2',
-    name: 'المعلمة لينا',
-    role: 'معلمة',
-    avatarLetter: 'ل',
-    preview: 'موعد التسميع القادم لسورة المسد بعد صلاة المغرب بإذن الله.',
-    messages: [
-      { id: 'm21', sender: 'other', text: 'السلام عليكم أحمد، هل أتممت مراجعة الوجه المطلوب؟', dateGroup: 'اليوم' },
-      { id: 'm22', sender: 'me', text: 'وعليكم السلام أستاذة، نعم أتممته والحمد لله.' },
-    ],
-  },
-  {
-    id: 't3',
-    name: 'الأستاذ سعيد المعلم',
-    role: 'معلم',
-    avatarLetter: 'س',
-    preview: 'أحسنت في التجويد اليوم، واصل على نفس الوتيرة.',
-    messages: [
-      { id: 'm31', sender: 'other', text: 'أحسنت في التجويد اليوم، بارك الله فيك.', dateGroup: 'أمس' },
-    ],
   },
 ];
 
@@ -274,59 +173,91 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'n3',
-    title: 'تم قبول طلب التسميع',
-    body: 'تم تحديد موعد التسميع الخاص بك لسورة الإسراء الآيات 10–20.',
+    title: 'تم تأكيد الحضور',
+    body: 'تم تسجيل حضورك في حلقة المغرب بتاريخ 18/02/2026 بنجاح.',
     timestamp: '18/02/2026 - 18:02',
     read: false,
   },
   {
     id: 'n4',
     title: 'تحديث خطة الحفظ الأسبوعية',
-    body: 'تمت إضافة ورد المراجعة الجديد في قسم المتابعة والمهام.',
+    body: 'تمت إضافة ورد المراجعة الجديد في قسم المتابعة.',
     timestamp: '17/02/2026 - 20:15',
     read: true,
   },
 ];
 
-export const INITIAL_REQUESTS: RequestItem[] = [
+export const HIFZ_RECORDS: HifzRecordItem[] = [
+  { id: 'hr1', passage: 'البقرة (178-187)', grade: 'متقن' },
+  { id: 'hr2', passage: 'آل عمران (102-112)', grade: 'محكم' },
+  { id: 'hr3', passage: 'النساء (92-100)', grade: 'مفصل' },
+  { id: 'hr4', passage: 'المائدة (3-5)', grade: 'مبين' },
+  { id: 'hr5', passage: 'الأنعام (151-156)', grade: 'مفرد' },
+  { id: 'hr6', passage: 'الأعراف (31-34)', grade: 'مستفيض' },
+];
+
+export const REVIEW_RECORDS: HifzRecordItem[] = [
+  { id: 'rr1', passage: 'البقرة (178-187)', grade: 'متقن' },
+  { id: 'rr2', passage: 'آل عمران (102-112)', grade: 'محكم' },
+  { id: 'rr3', passage: 'النساء (92-100)', grade: 'مفصل' },
+  { id: 'rr4', passage: 'المائدة (3-5)', grade: 'مبين' },
+  { id: 'rr5', passage: 'الأنعام (151-156)', grade: 'مفرد' },
+  { id: 'rr6', passage: 'الأعراف (31-34)', grade: 'مستفيض' },
+];
+
+export const ATTENDANCE_LOGS: AttendanceLogItem[] = [
   {
-    id: 'r1',
-    category: 'تسميع',
-    circle: 'حلقة العصر',
-    surah: 'الإسراء',
-    ayahRange: '10–20',
-    date: '2026-07-11',
-    notes: 'جاهز للتسميع بعد صلاة العصر إن شاء الله',
-    status: 'قيد الانتظار',
-  },
-  {
-    id: 'r2',
-    category: 'تسميع',
+    id: 'a1',
     circle: 'حلقة المغرب',
-    surah: 'طه',
-    ayahRange: '1–35',
-    date: '2026-07-09',
-    notes: 'مراجعة شاملة للربع الأول من السورة',
-    status: 'مقبول',
+    status: 'حاضر',
+    excuse: 'لايوجد تبرير حاليا',
+    timestamp: '18/02/2026 - 18:02',
   },
   {
-    id: 'r3',
-    category: 'سؤال للمعلم',
-    circle: 'حلقة الفجر',
-    date: '2026-07-06',
-    notes: 'هل يمكن تأجيل ورد يوم الخميس بسبب المناوبة الطبية؟',
-    status: 'مقبول',
+    id: 'a2',
+    circle: 'حلقة الصباح',
+    status: 'مغيب',
+    excuse: 'تم التبرير',
+    timestamp: '19/02/2026 - 09:30',
   },
   {
-    id: 'r4',
-    category: 'تسميع',
-    circle: 'حلقة العصر',
-    surah: 'الكهف',
-    ayahRange: '1–25',
-    date: '2026-07-02',
-    notes: 'طلب تسميع إضافي',
-    status: 'مرفوض',
+    id: 'a3',
+    circle: 'حلقة الظهر',
+    status: 'غائب',
+    excuse: 'لايوجد تبرير حاليا',
+    timestamp: '20/02/2026 - 12:00',
   },
+  {
+    id: 'a4',
+    circle: 'حلقة المساء',
+    status: 'حاضر',
+    excuse: 'تم التبرير',
+    timestamp: '21/02/2026 - 18:30',
+  },
+  {
+    id: 'a5',
+    circle: 'حلقة الجمعة',
+    status: 'غائب',
+    excuse: 'لايوجد تبرير حاليا',
+    timestamp: '22/02/2026 - 10:15',
+  },
+  {
+    id: 'a6',
+    circle: 'حلقة الأحد',
+    status: 'حاضر',
+    excuse: 'تم التبرير',
+    timestamp: '23/02/2026 - 14:45',
+  },
+];
+
+export const CIRCLE_LEADERBOARD: LeaderboardEntry[] = [
+  { rank: '01', name: 'أحمد لوصيف', isCurrentUser: true },
+  { rank: '02', name: 'سارة النجار' },
+  { rank: '03', name: 'علي الزهراني' },
+  { rank: '04', name: 'فاطمة القحطاني' },
+  { rank: '05', name: 'يوسف العمري' },
+  { rank: '06', name: 'فاطمة الزهراء' },
+  { rank: '07', name: 'علي بن الحسين' },
 ];
 
 export const HIFZ_STATS = {
@@ -336,6 +267,10 @@ export const HIFZ_STATS = {
   evaluationAvg: '74,4',
   attendancePercent: '22,7%',
   attendanceTotal: 22,
+  totalSessionsCount: '21',
+  presentCount: '12',
+  absentCount: '02',
+  excusedCount: '0',
   newHifzPercent: '47%',
   newHifzTotal: '8 أحزاب و2 ثمن (66 ثمن)',
   newHifzMastered: '3 أحزاب و7 أثمان (31 ثمن)',

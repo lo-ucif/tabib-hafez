@@ -10,9 +10,9 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="circles" />
-      <Tabs.Screen name="messages" />
       <Tabs.Screen name="followup" />
-      <Tabs.Screen name="more" />
+      <Tabs.Screen name="attendance" />
+      <Tabs.Screen name="account" />
     </Tabs>
   );
 }

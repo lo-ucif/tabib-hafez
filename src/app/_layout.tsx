@@ -36,12 +36,11 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="notifications" />
-        <Stack.Screen name="profile" />
-        <Stack.Screen name="requests" />
-        <Stack.Screen name="chatbot" />
-        <Stack.Screen name="statistics" />
-        <Stack.Screen name="circles-list" />
-        <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="circle-detail" />
+        <Stack.Screen name="records" />
+        <Stack.Screen name="attendance-logs" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="about" />
       </Stack>
       <LoginSuccessModal />
     </View>

@@ -2,7 +2,7 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FigmaSvg, TabCirclesIcon } from '@/components/FigmaIcons';
+import { FigmaSvg } from '@/components/FigmaIcons';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 
 interface TabBarProps {
@@ -21,11 +21,11 @@ interface TabBarProps {
 }
 
 const TAB_ORDER = [
-  { name: 'index', label: 'الرئيسية' },
-  { name: 'circles', label: 'حلقاتي' },
-  { name: 'messages', label: 'المراسلات' },
+  { name: 'account', label: 'حسابي' },
+  { name: 'attendance', label: 'الحضور' },
   { name: 'followup', label: 'المتابعة' },
-  { name: 'more', label: 'المزيد' },
+  { name: 'circles', label: 'حلقاتي' },
+  { name: 'index', label: 'الرئيسية' },
 ] as const;
 
 export function FloatingTabBar({ state, emitter, navigateToTab }: TabBarProps) {
@@ -36,29 +36,33 @@ export function FloatingTabBar({ state, emitter, navigateToTab }: TabBarProps) {
     switch (name) {
       case 'index':
         return active ? (
-          <FigmaSvg.TabHomeActive width={22} height={22} />
+          <FigmaSvg.TabNewHomeActive width={22} height={22} />
         ) : (
-          <FigmaSvg.TabHomeInactive width={22} height={22} />
+          <FigmaSvg.TabNewHomeInactive width={22} height={22} />
         );
       case 'circles':
-        return <TabCirclesIcon active={active} />;
-      case 'messages':
         return active ? (
-          <FigmaSvg.TabMessagesActive width={22} height={22} />
+          <FigmaSvg.TabNewCirclesActive width={22} height={22} />
         ) : (
-          <FigmaSvg.TabMessagesInactive width={22} height={22} />
+          <FigmaSvg.TabNewCirclesInactive width={22} height={22} />
         );
       case 'followup':
         return active ? (
-          <FigmaSvg.TabFollowupActive width={22} height={22} />
+          <FigmaSvg.TabNewFollowupActive width={22} height={22} />
         ) : (
-          <FigmaSvg.TabFollowupInactive width={22} height={22} />
+          <FigmaSvg.TabNewFollowupInactive width={22} height={22} />
         );
-      case 'more':
+      case 'attendance':
         return active ? (
-          <FigmaSvg.TabMoreActive width={22} height={22} />
+          <FigmaSvg.TabNewAttendanceActive width={22} height={22} />
         ) : (
-          <FigmaSvg.TabMoreInactive width={22} height={22} />
+          <FigmaSvg.TabNewAttendanceInactive width={22} height={22} />
+        );
+      case 'account':
+        return active ? (
+          <FigmaSvg.TabNewAccountActive width={22} height={22} />
+        ) : (
+          <FigmaSvg.TabNewAccountInactive width={22} height={22} />
         );
       default:
         return null;
@@ -125,7 +129,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: Radii.pill,
     backgroundColor: Platform.OS === 'web' ? 'rgba(255,255,255,0.75)' : Palette.tabGlass,
@@ -136,7 +140,7 @@ const styles = StyleSheet.create({
   tabBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
     minWidth: 48,
   },
   label: {

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -6,12 +7,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
-import { EpisodesIcon, FigmaSvg } from '@/components/FigmaIcons';
+import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
@@ -26,25 +28,14 @@ function KeyValueRow({ label, value }: { label: string; value: string }) {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { circles, sessions, setSessionRsvp, stats, searchQuery } = useApp();
-  const [activeSlide, setActiveSlide] = useState(0);
+  const { width } = useWindowDimensions();
+  const { circles, sessions, setSessionRsvp, stats } = useApp();
+  const [heroSlide, setHeroSlide] = useState(0);
+  const [circleSlide, setCircleSlide] = useState(0);
 
-  const query = searchQuery.trim();
-  const enrolledCircles = circles.filter(
-    (c) =>
-      c.status === 'enrolled' &&
-      (!query || c.title.includes(query) || c.teacher.includes(query)),
-  );
-  const availableNowSessions = sessions.filter(
-    (s) =>
-      s.availableNow &&
-      (!query || s.circleTitle.includes(query) || s.teacher.includes(query)),
-  );
-  const upcomingSessions = sessions.filter(
-    (s) =>
-      !s.availableNow &&
-      (!query || s.circleTitle.includes(query) || s.teacher.includes(query)),
-  );
+  const slideWidth = Math.max(width - 20, 300);
+  const enrolledCircles = circles.filter((c) => c.status === 'enrolled');
+  const nextSession = sessions[0];
 
   const openClassroom = (title: string) => {
     Alert.alert('غرفة الصف الافتراضية', `جاري فتح قاعة: ${title}`, [
@@ -54,29 +45,104 @@ export default function HomeScreen() {
 
   return (
     <AppBackground>
-      <AppHeader />
+      <AppHeader variant="home" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        {/* Virtual Classrooms Card */}
-        <View style={styles.card}>
-          <View style={styles.cardHeaderRight}>
-            <Text style={styles.sectionTitle}>القاعات الافتراضية</Text>
-            <Text style={styles.sectionSubtitle}>
-              ادخل قاعة أستاذك مباشرة — نفس الرابط في كل حصة
-            </Text>
+        {/* Top 5-Slide Interactive Carousel */}
+        <View style={styles.carouselBlock}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(e.nativeEvent.contentOffset.x / slideWidth);
+              setHeroSlide(Math.max(0, Math.min(4, idx)));
+            }}>
+            {/* Slide 1: Virtual Classrooms */}
+            <View style={[styles.heroCard, { width: slideWidth }]}>
+              <View style={styles.cardHeaderRight}>
+                <Text style={styles.sectionTitle}>القاعات الافتراضية</Text>
+                <Text style={styles.sectionSubtitle}>
+                  ادخل قاعة أستاذك مباشرة — نفس الرابط في كل حصة
+                </Text>
+              </View>
+              <Pressable
+                style={styles.tealActionBtn}
+                onPress={() => openClassroom('الأستاذ سعيد المعلم')}>
+                <Text style={styles.tealActionText}>دخول قاعة الأستاذ سعيد المعلم</Text>
+                <FigmaSvg.IconVideoWhite width={22} height={22} />
+              </Pressable>
+            </View>
+
+            {/* Slide 2: Hadith */}
+            <View style={[styles.heroCardCentered, { width: slideWidth }]}>
+              <Text style={styles.sectionTitle}>قال رسول الله ﷺ</Text>
+              <Text style={styles.heroCenterBody}>
+                ( الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتعتع فيه وهو عليه شاق له أجران )
+              </Text>
+              <Text style={styles.heroTealFooter}>متفق عليه</Text>
+            </View>
+
+            {/* Slide 3: Tabib Al-Hafez Mission */}
+            <View style={[styles.heroCardCentered, { width: slideWidth }]}>
+              <Text style={styles.sectionTitle}>الطبيب الحافظ</Text>
+              <Text style={styles.heroCenterBody}>
+                نحن أكثر من مجرد منصة، نحن رحلة يقودها الإيمان والعلم، نصنع من طلاب الطب أطباء يحملون بين أيديهم المعرفة وفي قلوبهم القرآن.
+              </Text>
+              <Text style={styles.heroTealFooter}>“ سماعة في العنق قران في القلب “</Text>
+            </View>
+
+            {/* Slide 4: Shifaa Club */}
+            <View style={[styles.heroCardRow, { width: slideWidth }]}>
+              <View style={styles.shifaaLogoBox}>
+                <Image
+                  source={FigmaImages.shifaaTop}
+                  style={styles.shifaaTop}
+                  contentFit="contain"
+                />
+                <Image
+                  source={FigmaImages.shifaaHand}
+                  style={styles.shifaaHand}
+                  contentFit="contain"
+                />
+                <Text style={styles.shifaaText}>نادي شفاء</Text>
+              </View>
+              <View style={styles.heroSideText}>
+                <Text style={styles.sectionTitle}>نادي الشفاء</Text>
+                <Text style={styles.heroSideBody}>
+                  مشروع الطبيب الحافظ{'\n'}تابع لمديرية الانشطة الثقافية والعلمية والرياضية جامعة قسنطينة 3
+                </Text>
+              </View>
+            </View>
+
+            {/* Slide 5: Hafez Platform */}
+            <View style={[styles.heroCardRow, { width: slideWidth }]}>
+              <FigmaSvg.HafezPlatformLogo width={88} height={74} />
+              <View style={styles.heroSideText}>
+                <Text style={styles.navyTitle}>من إنجاز منصة حافظ</Text>
+                <Text style={styles.heroSideBody}>
+                  حافظ، منصة رقمية لتنظيم حفظ القرآن الكريم ومراجعته، ومتابعة التقدم وفق منهجية فعّالة ومستدامة.
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+
+          <View style={styles.dotsRow}>
+            {[0, 1, 2, 3, 4].map((dot) => (
+              <View
+                key={dot}
+                style={[styles.dot, dot === heroSlide && styles.dotPillActive]}
+              />
+            ))}
           </View>
-          <Pressable
-            style={styles.tealActionBtn}
-            onPress={() => openClassroom('الأستاذ سعيد المعلم')}>
-            <Text style={styles.tealActionText}>دخول قاعة الأستاذ سعيد المعلم</Text>
-            <FigmaSvg.IconVideoWhite width={22} height={22} />
-          </Pressable>
         </View>
 
         {/* Memorization Progress Card */}
-        <View style={styles.elevatedCard}>
+        <Pressable
+          style={styles.elevatedCard}
+          onPress={() => router.push('/(tabs)/followup')}>
           <Text style={styles.cardCenterTitle}>شريط تقدّم الحفظ</Text>
 
           <View style={styles.kvGroup}>
@@ -109,18 +175,16 @@ export default function HomeScreen() {
               />
             </View>
           </View>
-        </View>
+        </Pressable>
 
-        {/* Attendance Analytics Card */}
+        {/* Attendance & Absence Card */}
         <Pressable
           style={styles.analyticsCard}
-          onPress={() => router.push('/statistics')}>
-          <View style={styles.cardHeaderRight}>
-            <Text style={styles.sectionTitle}>الحضور</Text>
-            <Text style={styles.sectionSubtitle}>
-              متابعة سجل حضورك وانضباطك في الحلقات
-            </Text>
-          </View>
+          onPress={() => router.push('/(tabs)/attendance')}>
+          <Text style={styles.cardCenterTitle}>الحضور و الغياب</Text>
+          <Text style={styles.centerMutedSubtitle}>
+            متابعة سجل حضورك وانضباطك في الحلقات
+          </Text>
 
           <View style={styles.attendancePercentRow}>
             <View style={styles.percentPill}>
@@ -139,16 +203,18 @@ export default function HomeScreen() {
 
             <View style={styles.legendCol}>
               <View style={styles.legendItem}>
-                <Text style={styles.legendText}>الحضور</Text>
+                <Text style={styles.legendText}>. الحضور</Text>
                 <View style={[styles.legendDot, { backgroundColor: Palette.teal }]} />
               </View>
               <View style={styles.legendItem}>
-                <Text style={styles.legendText}>غياب مبرر</Text>
+                <Text style={styles.legendText}>. غياب مبرر</Text>
                 <View style={[styles.legendDot, { backgroundColor: Palette.coral }]} />
               </View>
               <View style={styles.legendItem}>
-                <Text style={styles.legendText}>غياب غير مبرر</Text>
-                <View style={[styles.legendDot, { backgroundColor: Palette.tealMuted }]} />
+                <Text style={styles.legendText}>. غياب غير مبرر</Text>
+                <View
+                  style={[styles.legendDot, { backgroundColor: Palette.tealMuted }]}
+                />
               </View>
             </View>
 
@@ -159,28 +225,35 @@ export default function HomeScreen() {
           </View>
         </Pressable>
 
-        {/* Registered Circles Carousel */}
-        <View style={styles.carouselSection}>
-          <Pressable onPress={() => router.push('/circles-list')}>
-            <Text style={styles.carouselHeading}>حلقاتي المسجلة</Text>
-          </Pressable>
+        {/* Registered Circles Section Header Pill */}
+        <Pressable
+          style={styles.sectionHeaderPill}
+          onPress={() => router.push('/(tabs)/circles')}>
+          <Text style={styles.sectionHeaderPillText}>حلقاتي المسجلة</Text>
+        </Pressable>
 
+        {/* Registered Circles Horizontal Carousel */}
+        <View style={styles.carouselBlock}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.carouselList}
             onScroll={(e) => {
               const idx = Math.round(e.nativeEvent.contentOffset.x / 180);
-              setActiveSlide(Math.max(0, Math.min(3, idx)));
+              setCircleSlide(Math.max(0, Math.min(3, idx)));
             }}
             scrollEventThrottle={16}>
-            {enrolledCircles.map((circle, idx) => (
+            {enrolledCircles.map((circle) => (
               <Pressable
                 key={circle.id}
                 style={styles.scheduleCard}
-                onPress={() => router.push('/circles-list')}>
+                onPress={() =>
+                  router.push({
+                    pathname: '/circle-detail',
+                    params: { id: circle.id },
+                  })
+                }>
                 <View style={styles.scheduleBadge}>
-                  {idx < 2 && <EpisodesIcon size={20} />}
                   <Text style={styles.scheduleBadgeText}>{circle.title}</Text>
                 </View>
 
@@ -198,102 +271,53 @@ export default function HomeScreen() {
             {[0, 1, 2, 3].map((dot) => (
               <View
                 key={dot}
-                style={[
-                  styles.dot,
-                  dot === activeSlide && styles.dotActive,
-                ]}
+                style={[styles.dot, dot === circleSlide && styles.dotPillActive]}
               />
             ))}
           </View>
         </View>
 
-        {/* Available Sessions Now */}
-        <View style={styles.elevatedCard}>
-          <View style={styles.cardHeaderRight}>
-            <Text style={styles.sectionTitle}>الحصص المتاحة الآن</Text>
-            <Text style={styles.sectionSubtitle}>
-              ادخل قاعة أستاذك مباشرة — نفس الرابط في كل حصة
-            </Text>
-          </View>
-
-          {availableNowSessions.map((session) => (
-            <View key={session.id} style={styles.subSessionCard}>
-              <Pressable
-                style={styles.joinBtn}
-                onPress={() => openClassroom(session.circleTitle)}>
-                <Text style={styles.joinBtnText}>الدخول للحصة</Text>
-              </Pressable>
-
-              <View style={styles.subSessionInfo}>
-                <KeyValueRow label="اسم الحلقة :" value={session.circleTitle} />
-                <KeyValueRow label="التاريخ :" value={session.date} />
-                <KeyValueRow label="الوقت :" value={session.time} />
-              </View>
+        {/* Next Session Card */}
+        {nextSession && (
+          <View style={styles.nextSessionCard}>
+            <View style={styles.nextSessionPill}>
+              <Text style={styles.nextSessionPillText}>الحصة القادمة</Text>
             </View>
-          ))}
-        </View>
 
-        {/* Upcoming Sessions */}
-        <View style={styles.elevatedCard}>
-          <View style={styles.cardHeaderRight}>
-            <Text style={styles.sectionTitle}>الحصص القادمة</Text>
-            <Text style={styles.sectionSubtitle}>
-              ادخل قاعة أستاذك مباشرة — نفس الرابط في كل حصة
-            </Text>
-          </View>
+            <View style={styles.kvGroup}>
+              <KeyValueRow label="التاريخ :" value={nextSession.date} />
+              <KeyValueRow label="الوقت :" value={nextSession.time} />
+              <KeyValueRow
+                label="اسم الحلقة :"
+                value={nextSession.circleTitle}
+              />
+            </View>
 
-          {upcomingSessions.map((session) => (
-            <View key={session.id} style={styles.upcomingCard}>
-              <View style={styles.upcomingHeaderPill}>
-                <Text style={styles.upcomingHeaderTitle}>
-                  {session.circleTitle}
+            <View style={styles.rsvpRow}>
+              <Pressable
+                style={[
+                  styles.attendBtn,
+                  nextSession.rsvp === 'attending' && styles.selectedBorder,
+                ]}
+                onPress={() => setSessionRsvp(nextSession.id, 'attending')}>
+                <Text style={styles.attendBtnText}>
+                  {nextSession.rsvp === 'attending' ? '✓ سأحضر' : 'سأحضر'}
                 </Text>
-              </View>
-
-              <View style={styles.kvGroup}>
-                <KeyValueRow label="اسم المعلمة :" value={session.teacher} />
-                <KeyValueRow label="التاريخ :" value={session.date} />
-                <KeyValueRow label="الوقت :" value={session.time} />
-                <KeyValueRow label="النوع :" value={session.mode} />
-                <KeyValueRow
-                  label="المكان / الرابط :"
-                  value={session.locationLabel}
-                />
-              </View>
-
-              <Pressable
-                style={styles.classroomRow}
-                onPress={() => openClassroom(session.circleTitle)}>
-                <Text style={styles.classroomText}>غرفة الصف</Text>
-                <FigmaSvg.IconVideoDark width={22} height={22} />
               </Pressable>
 
-              <View style={styles.rsvpRow}>
-                <Pressable
-                  style={[
-                    styles.attendBtn,
-                    session.rsvp === 'attending' && styles.attendBtnSelected,
-                  ]}
-                  onPress={() => setSessionRsvp(session.id, 'attending')}>
-                  <Text style={styles.attendBtnText}>
-                    {session.rsvp === 'attending' ? '✓ سأحضر' : 'سأحضر'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[
-                    styles.absentBtn,
-                    session.rsvp === 'absent' && styles.absentBtnSelected,
-                  ]}
-                  onPress={() => setSessionRsvp(session.id, 'absent')}>
-                  <Text style={styles.absentBtnText}>
-                    {session.rsvp === 'absent' ? '✓ سأغيب' : 'سأغيب'}
-                  </Text>
-                </Pressable>
-              </View>
+              <Pressable
+                style={[
+                  styles.absentBtn,
+                  nextSession.rsvp === 'absent' && styles.selectedBorder,
+                ]}
+                onPress={() => setSessionRsvp(nextSession.id, 'absent')}>
+                <Text style={styles.absentBtnText}>
+                  {nextSession.rsvp === 'absent' ? '✓ سأغيب' : 'سأغيب'}
+                </Text>
+              </Pressable>
             </View>
-          ))}
-        </View>
+          </View>
+        )}
       </ScrollView>
     </AppBackground>
   );
@@ -303,37 +327,98 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: 10,
-    paddingTop: 12,
-    paddingBottom: 110,
+    paddingTop: 10,
+    paddingBottom: 112,
     gap: 12,
   },
-  card: {
+  carouselBlock: {
+    gap: 10,
+    alignItems: 'center',
+  },
+  heroCard: {
     backgroundColor: Palette.white,
     borderRadius: Radii.lg,
     paddingHorizontal: 14,
     paddingVertical: 15,
-    gap: 16,
+    gap: 14,
+    justifyContent: 'center',
     ...Shadows.card,
   },
-  elevatedCard: {
+  heroCardCentered: {
     backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    padding: 12,
-    gap: 12,
-    ...Shadows.elevatedCard,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.card,
   },
-  analyticsCard: {
+  heroCardRow: {
     backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    borderWidth: 1,
-    borderColor: Palette.borderLight,
-    padding: 12,
+    borderRadius: 24,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
-    ...Shadows.soft,
+    ...Shadows.card,
+  },
+  heroCenterBody: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.navyMuted50,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  heroTealFooter: {
+    fontFamily: FontFamily.bold,
+    fontSize: 12,
+    color: Palette.teal,
+    textAlign: 'center',
+  },
+  shifaaLogoBox: {
+    width: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  shifaaTop: {
+    width: 34,
+    height: 30,
+  },
+  shifaaHand: {
+    width: 58,
+    height: 26,
+  },
+  shifaaText: {
+    fontFamily: FontFamily.bold,
+    fontSize: 11,
+    color: '#2E6876',
+  },
+  heroSideText: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  navyTitle: {
+    fontFamily: FontFamily.bold,
+    fontSize: 16,
+    color: Palette.navy,
+    textAlign: 'right',
+  },
+  heroSideBody: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.navyMuted75,
+    textAlign: 'right',
+    lineHeight: 19,
   },
   cardHeaderRight: {
     alignItems: 'flex-end',
     gap: 4,
+    width: '100%',
   },
   sectionTitle: {
     fontFamily: FontFamily.bold,
@@ -350,7 +435,7 @@ const styles = StyleSheet.create({
   tealActionBtn: {
     backgroundColor: Palette.teal,
     borderRadius: Radii.sm,
-    height: 38,
+    height: 36,
     paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
@@ -358,17 +443,56 @@ const styles = StyleSheet.create({
     gap: 10,
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 300,
+    maxWidth: 290,
   },
   tealActionText: {
     fontFamily: FontFamily.semiBold,
     fontSize: 12,
     color: Palette.white,
   },
+  dotsRow: {
+    flexDirection: 'row',
+    gap: 5,
+    alignItems: 'center',
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Palette.tealLight,
+  },
+  dotPillActive: {
+    width: 16,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Palette.teal,
+  },
+  elevatedCard: {
+    backgroundColor: Palette.white,
+    borderRadius: Radii.lg,
+    padding: 12,
+    gap: 10,
+    ...Shadows.elevatedCard,
+  },
+  analyticsCard: {
+    backgroundColor: Palette.white,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Palette.borderLight,
+    padding: 14,
+    gap: 8,
+    ...Shadows.soft,
+  },
   cardCenterTitle: {
     fontFamily: FontFamily.semiBold,
     fontSize: 16,
     color: Palette.navy,
+    textAlign: 'center',
+  },
+  centerMutedSubtitle: {
+    fontFamily: FontFamily.medium,
+    fontSize: 12,
+    color: Palette.navyMuted50,
     textAlign: 'center',
   },
   kvGroup: {
@@ -465,7 +589,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 6,
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   donutWrap: {
     width: 80.5,
@@ -476,8 +600,6 @@ const styles = StyleSheet.create({
   },
   donutCenter: {
     position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   donutCenterNum: {
     fontFamily: FontFamily.semiBold,
@@ -517,15 +639,17 @@ const styles = StyleSheet.create({
     color: Palette.teal,
     lineHeight: 40,
   },
-  carouselSection: {
-    gap: 10,
+  sectionHeaderPill: {
+    backgroundColor: Palette.white,
+    borderRadius: 18,
+    paddingVertical: 10,
     alignItems: 'center',
+    ...Shadows.soft,
   },
-  carouselHeading: {
+  sectionHeaderPillText: {
     fontFamily: FontFamily.bold,
     fontSize: 16,
-    color: Palette.teal,
-    paddingVertical: 4,
+    color: Palette.navy,
   },
   carouselList: {
     gap: 10,
@@ -536,133 +660,69 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     padding: 10,
     width: 175,
-    gap: 10,
+    gap: 8,
     ...Shadows.card,
   },
   scheduleBadge: {
     backgroundColor: Palette.tealSoftBg,
     borderRadius: Radii.lg,
-    padding: 10,
-    flexDirection: 'row',
+    padding: 9,
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
   scheduleBadgeText: {
     fontFamily: FontFamily.semiBold,
     fontSize: 14,
     color: Palette.teal,
-    flex: 1,
-    textAlign: 'right',
   },
-  dotsRow: {
-    flexDirection: 'row',
-    gap: 5,
-    alignItems: 'center',
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: Palette.tealLight,
-  },
-  dotActive: {
-    backgroundColor: Palette.teal,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  subSessionCard: {
+  nextSessionCard: {
     backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    borderRadius: 24,
+    padding: 14,
     gap: 10,
     ...Shadows.card,
   },
-  joinBtn: {
-    backgroundColor: Palette.navy,
-    borderRadius: Radii.sm,
-    paddingHorizontal: 18,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  joinBtnText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: 11,
-    color: Palette.white,
-  },
-  subSessionInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  upcomingCard: {
-    backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    gap: 10,
-    ...Shadows.card,
-  },
-  upcomingHeaderPill: {
+  nextSessionPill: {
+    alignSelf: 'flex-end',
     backgroundColor: Palette.tealSoftBg,
     borderRadius: Radii.lg,
-    paddingVertical: 8,
-    alignItems: 'center',
-    width: '100%',
+    paddingHorizontal: 18,
+    paddingVertical: 7,
   },
-  upcomingHeaderTitle: {
+  nextSessionPillText: {
     fontFamily: FontFamily.semiBold,
-    fontSize: 16,
+    fontSize: 15,
     color: Palette.teal,
-  },
-  classroomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 12,
-    paddingVertical: 4,
-  },
-  classroomText: {
-    fontFamily: FontFamily.medium,
-    fontSize: 12,
-    color: Palette.navy,
   },
   rsvpRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
+    marginTop: 4,
   },
   attendBtn: {
     backgroundColor: Palette.successBg,
     borderWidth: 1,
     borderColor: Palette.success,
     borderRadius: Radii.lg,
-    paddingHorizontal: 28,
+    paddingHorizontal: 30,
     paddingVertical: 9,
-  },
-  attendBtnSelected: {
-    borderWidth: 2,
-  },
-  attendBtnText: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: 12,
-    color: Palette.success,
   },
   absentBtn: {
     backgroundColor: Palette.dangerBg,
     borderWidth: 1,
     borderColor: Palette.danger,
     borderRadius: Radii.lg,
-    paddingHorizontal: 28,
+    paddingHorizontal: 30,
     paddingVertical: 9,
   },
-  absentBtnSelected: {
+  selectedBorder: {
     borderWidth: 2,
+  },
+  attendBtnText: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: 12,
+    color: Palette.success,
   },
   absentBtnText: {
     fontFamily: FontFamily.semiBold,
