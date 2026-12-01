@@ -1,11 +1,16 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
 import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
+import { AnimatedPressable, FadeInView } from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
@@ -33,15 +38,23 @@ export default function AccountScreen() {
   const router = useRouter();
   const { profile, logout } = useApp();
 
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
+
   return (
     <AppBackground>
-      <AppHeader variant="centerTitle" title="حسابي" />
-      <ScrollView
+      <AppHeader variant="centerTitle" title="حسابي" scrollY={scrollY} />
+      <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
-        {/* Profile Summary Card */}
-        <View style={styles.summaryCard}>
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}>
+        <FadeInView index={0} style={styles.summaryCard}>
           <View style={styles.avatarRing}>
             <Image
               source={FigmaImages.avatarDoctor}
@@ -54,10 +67,9 @@ export default function AccountScreen() {
             <Text style={styles.name}>{profile.name}</Text>
             <Text style={styles.role}>{profile.role}</Text>
           </View>
-        </View>
+        </FadeInView>
 
-        {/* Contact Info Group */}
-        <View style={styles.groupCard}>
+        <FadeInView index={1} style={styles.groupCard}>
           <InfoRow
             label="الهاتف"
             value={profile.phone}
@@ -78,10 +90,9 @@ export default function AccountScreen() {
             value={profile.wilaya}
             icon={<FigmaSvg.IconPlace width={20} height={20} />}
           />
-        </View>
+        </FadeInView>
 
-        {/* Academic / Hifz Info Group */}
-        <View style={styles.groupCard}>
+        <FadeInView index={2} style={styles.groupCard}>
           <InfoRow
             label="التخصص"
             value={profile.specialty}
@@ -97,10 +108,9 @@ export default function AccountScreen() {
             value={profile.memorizedAmount}
             icon={<FigmaSvg.IconBookFilled width={20} height={20} />}
           />
-        </View>
+        </FadeInView>
 
-        {/* Account Status Group */}
-        <View style={styles.groupCard}>
+        <FadeInView index={3} style={styles.groupCard}>
           <InfoRow
             label="الحالة"
             value={profile.accountStatus}
@@ -111,30 +121,32 @@ export default function AccountScreen() {
             value={profile.lastLogin}
             icon={<FigmaSvg.IconStatus2 width={18} height={18} />}
           />
-        </View>
+        </FadeInView>
 
-        {/* Settings, Info & Logout Card */}
-        <View style={styles.groupCard}>
-          <Pressable
+        <FadeInView index={4} style={styles.groupCard}>
+          <AnimatedPressable
             style={styles.actionRow}
             onPress={() => router.push('/settings')}>
             <FigmaSvg.IconSettings width={22} height={22} />
             <Text style={styles.actionLabel}>الاعدادات</Text>
-          </Pressable>
+          </AnimatedPressable>
 
-          <Pressable
+          <AnimatedPressable
             style={styles.actionRow}
             onPress={() => router.push('/about')}>
             <FigmaSvg.IconInfo width={22} height={22} />
             <Text style={styles.actionLabel}>معلومات التطبيق</Text>
-          </Pressable>
+          </AnimatedPressable>
 
-          <Pressable style={styles.actionRow} onPress={logout}>
+          <AnimatedPressable
+            style={styles.actionRow}
+            haptic="medium"
+            onPress={logout}>
             <FigmaSvg.IconLogout width={22} height={22} />
             <Text style={styles.actionLabel}>تسجيل الخروج</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+          </AnimatedPressable>
+        </FadeInView>
+      </Animated.ScrollView>
     </AppBackground>
   );
 }

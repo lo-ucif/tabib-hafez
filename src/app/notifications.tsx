@@ -1,13 +1,33 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
+import { FigmaSvg } from '@/components/FigmaIcons';
+import {
+  AnimatedEmptyState,
+  AnimatedPressable,
+  FadeInView,
+  SwipeableActionCard,
+  useToast,
+} from '@/components/animated';
 import { FontFamily, Palette, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
 export default function NotificationsScreen() {
+  const { showToast } = useToast();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useApp();
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+
+  const visibleNotifications = notifications.filter(
+    (n) => !dismissedIds.includes(n.id),
+  );
+
+  const handleDismiss = (id: string) => {
+    markNotificationRead(id);
+    setDismissedIds((prev) => [...prev, id]);
+    showToast({ message: 'تم إخفاء الإشعار', tone: 'info' });
+  };
 
   return (
     <AppBackground>
@@ -21,21 +41,39 @@ export default function NotificationsScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
         <View style={styles.topActions}>
-          <Pressable onPress={markAllNotificationsRead}>
+          <AnimatedPressable
+            onPress={() => {
+              markAllNotificationsRead();
+              showToast({ message: 'تم تحديد جميع الإشعارات كمقروءة', tone: 'success' });
+            }}>
             <Text style={styles.markAllText}>تحديد الكل كمقروء</Text>
-          </Pressable>
+          </AnimatedPressable>
         </View>
 
-        {notifications.map((item) => (
-          <Pressable
-            key={item.id}
-            style={[styles.card, !item.read && styles.cardUnread]}
-            onPress={() => markNotificationRead(item.id)}>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.body}>{item.body}</Text>
-            <Text style={styles.timestamp}>{item.timestamp}</Text>
-          </Pressable>
-        ))}
+        {visibleNotifications.length === 0 ? (
+          <AnimatedEmptyState
+            title="لا توجد إشعارات جديدة"
+            subtitle="تمت قراءة جميع التنبيهات الخاصة بحلقاتك"
+            icon={<FigmaSvg.IconNotifPro width={34} height={34} />}
+          />
+        ) : (
+          visibleNotifications.map((item, idx) => (
+            <FadeInView key={item.id} index={idx} animateLayout>
+              <SwipeableActionCard
+                actionLabel="تمت القراءة"
+                onSwipeDismiss={() => handleDismiss(item.id)}>
+                <AnimatedPressable
+                  style={[styles.card, !item.read && styles.cardUnread]}
+                  scaleDown={0.98}
+                  onPress={() => markNotificationRead(item.id)}>
+                  <Text style={styles.title}>{item.title}</Text>
+                  <Text style={styles.body}>{item.body}</Text>
+                  <Text style={styles.timestamp}>{item.timestamp}</Text>
+                </AnimatedPressable>
+              </SwipeableActionCard>
+            </FadeInView>
+          ))
+        )}
       </ScrollView>
     </AppBackground>
   );

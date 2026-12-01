@@ -1,16 +1,32 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
 import { FigmaSvg } from '@/components/FigmaIcons';
+import {
+  AnimatedCounter,
+  AnimatedPressable,
+  FadeInView,
+} from '@/components/animated';
 import { FontFamily, Palette, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
 export default function AttendanceScreen() {
   const router = useRouter();
   const { stats } = useApp();
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
 
   const summaryRows = [
     { label: 'إجمالي الحصص', value: stats.totalSessionsCount },
@@ -21,13 +37,15 @@ export default function AttendanceScreen() {
 
   return (
     <AppBackground>
-      <AppHeader variant="section" title="الحضور و الغياب" />
-      <ScrollView
+      <AppHeader variant="section" title="الحضور و الغياب" scrollY={scrollY} />
+      <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}>
         {/* Attendance Donut Card */}
-        <View style={styles.card}>
+        <FadeInView index={0} style={styles.card}>
           <Text style={styles.tealHeading}>الحضور</Text>
           <Text style={styles.mutedSub}>متابعة سجل حضورك وانضباطك</Text>
 
@@ -42,7 +60,10 @@ export default function AttendanceScreen() {
             <View style={styles.donutWrap}>
               <FigmaSvg.ChartAttendanceDonut width={80.5} height={80.5} />
               <View style={styles.donutCenter}>
-                <Text style={styles.donutNum}>{stats.attendanceTotal}</Text>
+                <AnimatedCounter
+                  value={stats.attendanceTotal}
+                  style={styles.donutNum}
+                />
               </View>
             </View>
 
@@ -63,13 +84,16 @@ export default function AttendanceScreen() {
 
             <View style={styles.totalMetric}>
               <Text style={styles.navySub}>الإجمالي</Text>
-              <Text style={styles.bigTeal}>{stats.attendanceTotal}</Text>
+              <AnimatedCounter
+                value={stats.attendanceTotal}
+                style={styles.bigTeal}
+              />
             </View>
           </View>
-        </View>
+        </FadeInView>
 
         {/* Attendance Summary Table */}
-        <View style={styles.card}>
+        <FadeInView index={1} style={styles.card}>
           <Text style={styles.centerNavyHeading}>ملخص الحضور</Text>
           <View style={styles.tableBox}>
             {summaryRows.map((row, idx) => (
@@ -88,19 +112,22 @@ export default function AttendanceScreen() {
               </View>
             ))}
           </View>
-        </View>
+        </FadeInView>
 
         {/* Logs Link Card */}
-        <Pressable
-          style={styles.logsCard}
-          onPress={() => router.push('/attendance-logs')}>
-          <FigmaSvg.IconAttendance width={34} height={34} />
-          <Text style={styles.logsTitle}>الحضور</Text>
-          <Text style={styles.logsSub}>تابع اخر سجلات الحضور والغياب</Text>
-        </Pressable>
+        <FadeInView index={2}>
+          <AnimatedPressable
+            style={styles.logsCard}
+            scaleDown={0.97}
+            onPress={() => router.push('/attendance-logs')}>
+            <FigmaSvg.IconAttendance width={34} height={34} />
+            <Text style={styles.logsTitle}>الحضور</Text>
+            <Text style={styles.logsSub}>تابع اخر سجلات الحضور والغياب</Text>
+          </AnimatedPressable>
+        </FadeInView>
 
         {/* Colors Legend Card */}
-        <View style={styles.card}>
+        <FadeInView index={3} style={styles.card}>
           <Text style={styles.centerNavyHeading}>الألوان !</Text>
           <View style={styles.colorsList}>
             <View style={styles.legendItem}>
@@ -116,8 +143,8 @@ export default function AttendanceScreen() {
               <View style={[styles.dot, { backgroundColor: Palette.tealMuted }]} />
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </FadeInView>
+      </Animated.ScrollView>
     </AppBackground>
   );
 }
@@ -193,6 +220,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: 15,
     color: Palette.darkText,
+    textAlign: 'center',
   },
   legendCol: {
     gap: 6,
@@ -223,6 +251,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     color: Palette.teal,
     lineHeight: 38,
+    textAlign: 'center',
   },
   tableBox: {
     borderWidth: 1,

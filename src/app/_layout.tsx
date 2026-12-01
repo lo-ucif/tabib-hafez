@@ -10,20 +10,24 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { isAppRTL } from '@/animations/rtl';
 import { AuthFlow } from '@/components/AuthFlow';
 import { LoginSuccessModal } from '@/components/LoginSuccessModal';
+import { ToastProvider } from '@/components/animated/AnimatedToast';
 import { AppProvider, useApp } from '@/context/AppContext';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { authStage } = useApp();
+  const detailAnimation = isAppRTL() ? 'slide_from_left' : 'slide_from_right';
 
   if (authStage !== 'authenticated') {
     return (
-      <View style={{ flex: 1 }}>
+      <View style={styles.flexOne}>
         <StatusBar style={authStage === 'splash' ? 'dark' : 'light'} />
         <AuthFlow />
       </View>
@@ -31,11 +35,22 @@ function RootNavigator() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={styles.flexOne}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="notifications" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: detailAnimation,
+          animationDuration: 260,
+        }}>
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen
+          name="notifications"
+          options={{
+            animation: 'slide_from_bottom',
+            presentation: 'modal',
+          }}
+        />
         <Stack.Screen name="circle-detail" />
         <Stack.Screen name="records" />
         <Stack.Screen name="attendance-logs" />
@@ -67,8 +82,16 @@ export default function RootLayout() {
   }
 
   return (
-    <AppProvider>
-      <RootNavigator />
-    </AppProvider>
+    <GestureHandlerRootView style={styles.flexOne}>
+      <AppProvider>
+        <ToastProvider>
+          <RootNavigator />
+        </ToastProvider>
+      </AppProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  flexOne: { flex: 1 },
+});

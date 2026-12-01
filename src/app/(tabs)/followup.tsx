@@ -1,17 +1,33 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
 import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
+import {
+  AnimatedCounter,
+  AnimatedPressable,
+  FadeInView,
+} from '@/components/animated';
 import { FontFamily, Palette, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
 export default function FollowUpScreen() {
   const router = useRouter();
   const { stats } = useApp();
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
 
   const summaryRows = [
     { label: 'المتقن', value: '5 أحزاب' },
@@ -22,13 +38,15 @@ export default function FollowUpScreen() {
 
   return (
     <AppBackground>
-      <AppHeader variant="section" title="المتابعة" />
-      <ScrollView
+      <AppHeader variant="section" title="المتابعة" scrollY={scrollY} />
+      <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}>
         {/* Hifz & Review Summary Table Card */}
-        <View style={styles.card}>
+        <FadeInView index={0} style={styles.card}>
           <Text style={styles.tealHeading}>الحفظ والمراجعة</Text>
           <Text style={styles.mutedSub}>متابعة تفاصيل التقدم في السور والأحزاب</Text>
 
@@ -56,96 +74,108 @@ export default function FollowUpScreen() {
               </View>
             ))}
           </View>
-        </View>
+        </FadeInView>
 
-        {/* New Hifz Card (taps to Records: Hifz) */}
-        <Pressable
-          style={styles.card}
-          onPress={() =>
-            router.push({ pathname: '/records', params: { type: 'hifz' } })
-          }>
-          <View style={styles.betweenRow}>
-            <Text style={styles.percentHeading}>{stats.newHifzPercent}</Text>
-            <View style={styles.bookHeaderRight}>
-              <Text style={styles.navyTitle}>الحفظ الجديد</Text>
-              <View style={styles.mintBookBox}>
-                <Image
-                  source={FigmaImages.quranBook}
-                  style={styles.bookIcon}
-                  contentFit="contain"
-                />
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.chartRow}>
-            <View style={styles.donutWrap}>
-              <FigmaSvg.ChartHifzDonut width={80.5} height={80.5} />
-              <View style={styles.donutCenter}>
-                <Text style={styles.donutNum}>{stats.attendanceTotal}</Text>
+        {/* New Hifz Card */}
+        <FadeInView index={1}>
+          <AnimatedPressable
+            style={styles.card}
+            scaleDown={0.98}
+            onPress={() =>
+              router.push({ pathname: '/records', params: { type: 'hifz' } })
+            }>
+            <View style={styles.betweenRow}>
+              <Text style={styles.percentHeading}>{stats.newHifzPercent}</Text>
+              <View style={styles.bookHeaderRight}>
+                <Text style={styles.navyTitle}>الحفظ الجديد</Text>
+                <View style={styles.mintBookBox}>
+                  <Image
+                    source={FigmaImages.quranBook}
+                    style={styles.bookIcon}
+                    contentFit="contain"
+                  />
+                </View>
               </View>
             </View>
 
-            <View style={styles.legendCol}>
-              <View style={styles.legendItem}>
-                <Text style={styles.legendText}>. الإجمالي: {stats.newHifzTotal}</Text>
-                <View style={[styles.dot, { backgroundColor: Palette.teal }]} />
+            <View style={styles.chartRow}>
+              <View style={styles.donutWrap}>
+                <FigmaSvg.ChartHifzDonut width={80.5} height={80.5} />
+                <View style={styles.donutCenter}>
+                  <AnimatedCounter
+                    value={stats.attendanceTotal}
+                    style={styles.donutNum}
+                  />
+                </View>
               </View>
-              <View style={styles.legendItem}>
-                <Text style={styles.legendText}>. المتقن : {stats.newHifzMastered}</Text>
-                <View style={[styles.dot, { backgroundColor: Palette.coral }]} />
-              </View>
-            </View>
-          </View>
 
-          <Text style={styles.tapHint}>اضغط لعرض سجلات الحفظ الجديد ←</Text>
-        </Pressable>
-
-        {/* Review Card (taps to Records: Review) */}
-        <Pressable
-          style={styles.card}
-          onPress={() =>
-            router.push({ pathname: '/records', params: { type: 'review' } })
-          }>
-          <View style={styles.betweenRow}>
-            <Text style={styles.percentHeading}>{stats.reviewPercent}</Text>
-            <View style={styles.bookHeaderRight}>
-              <Text style={styles.navyTitle}>المراجعة</Text>
-              <View style={styles.mintBookBox}>
-                <Image
-                  source={FigmaImages.quranBook}
-                  style={styles.bookIcon}
-                  contentFit="contain"
-                />
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.chartRow}>
-            <View style={styles.donutWrap}>
-              <FigmaSvg.ChartHifzDonut width={80.5} height={80.5} />
-              <View style={styles.donutCenter}>
-                <Text style={styles.donutNum}>{stats.attendanceTotal}</Text>
+              <View style={styles.legendCol}>
+                <View style={styles.legendItem}>
+                  <Text style={styles.legendText}>. الإجمالي: {stats.newHifzTotal}</Text>
+                  <View style={[styles.dot, { backgroundColor: Palette.teal }]} />
+                </View>
+                <View style={styles.legendItem}>
+                  <Text style={styles.legendText}>. المتقن : {stats.newHifzMastered}</Text>
+                  <View style={[styles.dot, { backgroundColor: Palette.coral }]} />
+                </View>
               </View>
             </View>
 
-            <View style={styles.legendCol}>
-              <View style={styles.legendItem}>
-                <Text style={styles.legendText}>. الإجمالي: {stats.reviewTotal}</Text>
-                <View style={[styles.dot, { backgroundColor: Palette.teal }]} />
-              </View>
-              <View style={styles.legendItem}>
-                <Text style={styles.legendText}>. المتقن : {stats.reviewMastered}</Text>
-                <View style={[styles.dot, { backgroundColor: Palette.coral }]} />
+            <Text style={styles.tapHint}>اضغط لعرض سجلات الحفظ الجديد ←</Text>
+          </AnimatedPressable>
+        </FadeInView>
+
+        {/* Review Card */}
+        <FadeInView index={2}>
+          <AnimatedPressable
+            style={styles.card}
+            scaleDown={0.98}
+            onPress={() =>
+              router.push({ pathname: '/records', params: { type: 'review' } })
+            }>
+            <View style={styles.betweenRow}>
+              <Text style={styles.percentHeading}>{stats.reviewPercent}</Text>
+              <View style={styles.bookHeaderRight}>
+                <Text style={styles.navyTitle}>المراجعة</Text>
+                <View style={styles.mintBookBox}>
+                  <Image
+                    source={FigmaImages.quranBook}
+                    style={styles.bookIcon}
+                    contentFit="contain"
+                  />
+                </View>
               </View>
             </View>
-          </View>
 
-          <Text style={styles.tapHint}>اضغط لعرض سجلات المراجعة ←</Text>
-        </Pressable>
+            <View style={styles.chartRow}>
+              <View style={styles.donutWrap}>
+                <FigmaSvg.ChartHifzDonut width={80.5} height={80.5} />
+                <View style={styles.donutCenter}>
+                  <AnimatedCounter
+                    value={stats.attendanceTotal}
+                    style={styles.donutNum}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.legendCol}>
+                <View style={styles.legendItem}>
+                  <Text style={styles.legendText}>. الإجمالي: {stats.reviewTotal}</Text>
+                  <View style={[styles.dot, { backgroundColor: Palette.teal }]} />
+                </View>
+                <View style={styles.legendItem}>
+                  <Text style={styles.legendText}>. المتقن : {stats.reviewMastered}</Text>
+                  <View style={[styles.dot, { backgroundColor: Palette.coral }]} />
+                </View>
+              </View>
+            </View>
+
+            <Text style={styles.tapHint}>اضغط لعرض سجلات المراجعة ←</Text>
+          </AnimatedPressable>
+        </FadeInView>
 
         {/* Detailed Completion Plan Card */}
-        <View style={styles.card}>
+        <FadeInView index={3} style={styles.card}>
           <Text style={styles.tealHeading}>خطة الحفظ التفصيلية</Text>
           <Text style={styles.mutedSub}>تقدير موعد الختمة بناءً على وتيرة حفظك الحالية</Text>
           <View style={styles.betweenRow}>
@@ -157,8 +187,8 @@ export default function FollowUpScreen() {
               <Text style={styles.navyVal}>{stats.expectedCompletionDate}</Text>
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </FadeInView>
+      </Animated.ScrollView>
     </AppBackground>
   );
 }
@@ -291,6 +321,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: 15,
     color: Palette.darkText,
+    textAlign: 'center',
   },
   legendCol: {
     gap: 6,

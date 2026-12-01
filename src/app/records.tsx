@@ -1,11 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
+import {
+  AnimatedList,
+  AnimatedPressable,
+  FadeInView,
+} from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
-import { HIFZ_RECORDS, REVIEW_RECORDS } from '@/data/mockData';
+import {
+  HIFZ_RECORDS,
+  REVIEW_RECORDS,
+  type HifzRecordItem,
+} from '@/data/mockData';
 
 export default function RecordsScreen() {
   const { type } = useLocalSearchParams<{ type?: string }>();
@@ -20,16 +29,14 @@ export default function RecordsScreen() {
   return (
     <AppBackground>
       <AppHeader variant="section" title="المتابعة" />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.switchRow}>
-          <Pressable
+      <View style={styles.body}>
+        <FadeInView index={0} style={styles.switchRow}>
+          <AnimatedPressable
             style={[
               styles.switchPill,
               activeType === 'review' && styles.switchPillActive,
             ]}
+            haptic="selection"
             onPress={() => setActiveType('review')}>
             <Text
               style={[
@@ -38,12 +45,13 @@ export default function RecordsScreen() {
               ]}>
               سجلات المراجعة
             </Text>
-          </Pressable>
-          <Pressable
+          </AnimatedPressable>
+          <AnimatedPressable
             style={[
               styles.switchPill,
               activeType === 'hifz' && styles.switchPillActive,
             ]}
+            haptic="selection"
             onPress={() => setActiveType('hifz')}>
             <Text
               style={[
@@ -52,12 +60,12 @@ export default function RecordsScreen() {
               ]}>
               سجلات الحفظ الجديد
             </Text>
-          </Pressable>
-        </View>
+          </AnimatedPressable>
+        </FadeInView>
 
-        <View style={styles.titlePill}>
+        <FadeInView index={1} style={styles.titlePill}>
           <Text style={styles.titlePillText}>{heading}</Text>
-        </View>
+        </FadeInView>
 
         <View style={styles.card}>
           <View style={styles.tableHeader}>
@@ -65,13 +73,17 @@ export default function RecordsScreen() {
             <Text style={styles.headerCell}>الموضع</Text>
           </View>
 
-          <View style={styles.tableBox}>
-            {items.map((item, idx) => (
+          <AnimatedList<HifzRecordItem>
+            key={activeType}
+            data={items}
+            keyExtractor={(item) => item.id}
+            style={styles.listBox}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item, index }) => (
               <View
-                key={item.id}
                 style={[
                   styles.tableRow,
-                  idx < items.length - 1 && styles.tableDivider,
+                  index < items.length - 1 && styles.tableDivider,
                 ]}>
                 <View style={styles.gradeCell}>
                   <View style={styles.gradePill}>
@@ -82,20 +94,20 @@ export default function RecordsScreen() {
                   <Text style={styles.passageText}>{item.passage}</Text>
                 </View>
               </View>
-            ))}
-          </View>
+            )}
+          />
         </View>
-      </ScrollView>
+      </View>
     </AppBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: {
+  body: {
+    flex: 1,
     paddingHorizontal: 10,
     paddingTop: 10,
-    paddingBottom: 50,
+    paddingBottom: 24,
     gap: 12,
   },
   switchRow: {
@@ -152,7 +164,7 @@ const styles = StyleSheet.create({
     color: Palette.navy,
     textAlign: 'center',
   },
-  tableBox: {
+  listBox: {
     borderWidth: 1,
     borderColor: Palette.teal,
     borderRadius: 6,

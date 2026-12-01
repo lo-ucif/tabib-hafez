@@ -1,8 +1,9 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
+import { FadeInView } from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 
 export default function AboutScreen() {
@@ -13,11 +14,11 @@ export default function AboutScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.versionPill}>
+        <FadeInView index={0} direction="zoom" style={styles.versionPill}>
           <Text style={styles.versionText}>نسخة 1.0</Text>
-        </View>
+        </FadeInView>
 
-        <View style={styles.card}>
+        <FadeInView index={1} direction="up" style={styles.card}>
           <Text style={styles.paragraph}>
             الطبيب الحافظ هي منصة تعليمية متكاملة تهدف إلى تطوير تجربة تعليم وحفظ القرآن الكريم من خلال توظيف أحدث التقنيات الرقمية لتوفير بيئة تعليمية تفاعلية تجمع بين الطلاب، والمعلمين، والمشرفين، وأولياء الأمور في مكان واحد. صُممت المنصة لتسهيل إدارة الحلقات القرآنية، وتنظيم عمليات الحفظ والمراجعة، ومتابعة تقدم الطلاب بشكل دقيق، مما يسهم في رفع جودة التعليم وتحقيق أهداف الحفظ بطريقة منظمة وفعّالة.
           </Text>
@@ -30,7 +31,7 @@ export default function AboutScreen() {
           <Text style={styles.paragraph}>
             وتوفر المنصة للمشرفين والإدارة لوحة تحكم شاملة تمكنهم من إدارة المعلمين والطلاب والحلقات، ومراقبة الأداء العام، وتحليل الإحصائيات، وإعداد التقارير، وإدارة الجداول والاختبارات والشهادات، مما يساعد على اتخاذ القرارات بناءً على بيانات دقيقة ومحدثة.
           </Text>
-        </View>
+        </FadeInView>
       </ScrollView>
     </AppBackground>
   );

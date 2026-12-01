@@ -1,26 +1,36 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
 import { FigmaSvg } from '@/components/FigmaIcons';
+import {
+  AnimatedButton,
+  AnimatedPressable,
+  AnimatedSwitch,
+  FadeInView,
+  useToast,
+} from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { DigestFrequency, useApp } from '@/context/AppContext';
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { profile, updateProfile, settings, updateSettings } = useApp();
+  const [saving, setSaving] = useState(false);
 
   const digestOptions: DigestFrequency[] = ['أسبوعي', 'يومي', 'أبدا'];
+
+  const handleSave = () => {
+    setSaving(true);
+    setTimeout(() => {
+      setSaving(false);
+      showToast({ message: 'تم حفظ إعداداتك بنجاح', tone: 'success' });
+      router.back();
+    }, 350);
+  };
 
   return (
     <AppBackground>
@@ -29,57 +39,42 @@ export default function SettingsScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.card}>
-          {/* Notifications Checkboxes */}
+        <FadeInView index={0} style={styles.card}>
           <Text style={styles.sectionHeading}>الإشعارات</Text>
 
-          <Pressable
-            style={styles.checkRow}
-            onPress={() =>
-              updateSettings({ inAppNotifications: !settings.inAppNotifications })
-            }>
+          <View style={styles.switchRow}>
+            <AnimatedSwitch
+              value={settings.inAppNotifications}
+              onValueChange={(inAppNotifications) =>
+                updateSettings({ inAppNotifications })
+              }
+              accessibilityLabel="إشعارات داخل المنصة"
+            />
             <Text style={styles.checkLabel}>إشعارات داخل المنصة</Text>
-            <View
-              style={[
-                styles.checkbox,
-                settings.inAppNotifications && styles.checkboxChecked,
-              ]}>
-              {settings.inAppNotifications && (
-                <Text style={styles.checkMark}>✓</Text>
-              )}
-            </View>
-          </Pressable>
+          </View>
 
-          <Pressable
-            style={styles.checkRow}
-            onPress={() =>
-              updateSettings({
-                emailNotifications: !settings.emailNotifications,
-              })
-            }>
+          <View style={styles.switchRow}>
+            <AnimatedSwitch
+              value={settings.emailNotifications}
+              onValueChange={(emailNotifications) =>
+                updateSettings({ emailNotifications })
+              }
+              accessibilityLabel="إشعارات البريد الإلكتروني"
+            />
             <Text style={styles.checkLabel}>إشعارات البريد الإلكتروني</Text>
-            <View
-              style={[
-                styles.checkbox,
-                settings.emailNotifications && styles.checkboxChecked,
-              ]}>
-              {settings.emailNotifications && (
-                <Text style={styles.checkMark}>✓</Text>
-              )}
-            </View>
-          </Pressable>
+          </View>
 
           <View style={styles.divider} />
 
-          {/* Periodic Digest */}
           <Text style={styles.sectionHeading}>ملخص البريد الدوري</Text>
           <View style={styles.digestList}>
             {digestOptions.map((opt) => {
               const active = settings.digestFrequency === opt;
               return (
-                <Pressable
+                <AnimatedPressable
                   key={opt}
                   style={[styles.digestPill, active && styles.digestPillActive]}
+                  haptic="selection"
                   onPress={() => updateSettings({ digestFrequency: opt })}>
                   <Text
                     style={[
@@ -94,14 +89,13 @@ export default function SettingsScreen() {
                       active && styles.digestDotActive,
                     ]}
                   />
-                </Pressable>
+                </AnimatedPressable>
               );
             })}
           </View>
 
           <View style={styles.divider} />
 
-          {/* Editable Profile Fields */}
           <View style={styles.fieldRow}>
             <TextInput
               value={profile.phone}
@@ -182,16 +176,16 @@ export default function SettingsScreen() {
 
           <View style={styles.divider} />
 
-          <Pressable
+          <AnimatedButton
+            label="حفظ إعداداتي"
+            loading={saving}
+            onPress={handleSave}
+            haptic="success"
+            icon={<FigmaSvg.IconSaveSolid width={18} height={18} />}
             style={styles.saveBtn}
-            onPress={() => {
-              Alert.alert('تم الحفظ', 'تم حفظ إعداداتك بنجاح.');
-              router.back();
-            }}>
-            <FigmaSvg.IconSaveSolid width={18} height={18} />
-            <Text style={styles.saveBtnText}>حفظ إعداداتي</Text>
-          </Pressable>
-        </View>
+            textStyle={styles.saveBtnText}
+          />
+        </FadeInView>
       </ScrollView>
     </AppBackground>
   );
@@ -219,35 +213,17 @@ const styles = StyleSheet.create({
     color: Palette.teal,
     textAlign: 'center',
   },
-  checkRow: {
+  switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 10,
-    paddingHorizontal: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
   checkLabel: {
     fontFamily: FontFamily.regular,
     fontSize: 13,
     color: Palette.mutedText,
-  },
-  checkbox: {
-    width: 16,
-    height: 16,
-    borderRadius: 3,
-    borderWidth: 1,
-    borderColor: Palette.teal,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Palette.white,
-  },
-  checkboxChecked: {
-    backgroundColor: Palette.teal,
-  },
-  checkMark: {
-    color: Palette.white,
-    fontSize: 10,
-    lineHeight: 12,
   },
   divider: {
     height: 1,
@@ -316,11 +292,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: Palette.teal,
     borderRadius: Radii.xl,
-    paddingHorizontal: 22,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 24,
     marginTop: 4,
   },
   saveBtnText: {

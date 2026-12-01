@@ -1,10 +1,18 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
+import { AnimatedPressable } from '@/components/animated/AnimatedPressable';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
@@ -14,13 +22,16 @@ export function AppHeader({
   variant = 'section',
   title,
   notificationsActive = false,
+  scrollY,
 }: {
   variant?: HeaderVariant;
   title?: string;
   notificationsActive?: boolean;
+  scrollY?: SharedValue<number>;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
   const { unreadCount } = useApp();
 
   const handleBack = () => {
@@ -31,8 +42,26 @@ export function AppHeader({
     }
   };
 
+  const parallaxStyle = useAnimatedStyle(() => {
+    if (!scrollY || reducedMotion) {
+      return {};
+    }
+    const y = scrollY.value;
+    return {
+      transform: [
+        {
+          translateY: interpolate(y, [0, 80], [0, -4], Extrapolation.CLAMP),
+        },
+        {
+          scale: interpolate(y, [0, 80], [1, 0.96], Extrapolation.CLAMP),
+        },
+      ],
+      opacity: interpolate(y, [0, 120], [1, 0.92], Extrapolation.CLAMP),
+    };
+  });
+
   const renderBellButton = () => (
-    <Pressable
+    <AnimatedPressable
       style={styles.circleBtn}
       onPress={() => router.push('/notifications')}
       accessibilityRole="button"
@@ -47,65 +76,67 @@ export function AppHeader({
           <Text style={styles.badgeText}>{unreadCount}</Text>
         </View>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 
   const renderLeftBackButton = () => (
-    <Pressable
+    <AnimatedPressable
       style={styles.circleBtn}
       onPress={handleBack}
       accessibilityRole="button"
       accessibilityLabel="رجوع">
       <FigmaSvg.IconArrowLeft width={24} height={24} />
-    </Pressable>
+    </AnimatedPressable>
   );
 
   return (
     <View style={[styles.wrapper, { paddingTop: Math.max(insets.top, 14) + 10 }]}>
-      {variant === 'home' && (
-        <View style={styles.row}>
-          {renderBellButton()}
-          <Image
-            source={FigmaImages.logoHeader}
-            style={styles.logo}
-            contentFit="contain"
-          />
-        </View>
-      )}
-
-      {variant === 'about' && (
-        <View style={styles.row}>
-          {renderLeftBackButton()}
-          <Image
-            source={FigmaImages.logoHeader}
-            style={styles.logo}
-            contentFit="contain"
-          />
-        </View>
-      )}
-
-      {variant === 'section' && (
-        <View style={styles.row}>
-          {renderLeftBackButton()}
-          <View style={styles.titlePill}>
-            <Text style={styles.titlePillText}>{title}</Text>
+      <Animated.View style={parallaxStyle}>
+        {variant === 'home' && (
+          <View style={styles.row}>
+            {renderBellButton()}
+            <Image
+              source={FigmaImages.logoHeader}
+              style={styles.logo}
+              contentFit="contain"
+            />
           </View>
-        </View>
-      )}
+        )}
 
-      {variant === 'centerTitle' && (
-        <View style={styles.row}>
-          {renderBellButton()}
-          <Text style={styles.centerTitleText}>{title}</Text>
-          <Pressable
-            style={styles.circleBtn}
-            onPress={handleBack}
-            accessibilityRole="button"
-            accessibilityLabel="رجوع">
-            <FigmaSvg.IconArrowCircleRight width={22} height={22} />
-          </Pressable>
-        </View>
-      )}
+        {variant === 'about' && (
+          <View style={styles.row}>
+            {renderLeftBackButton()}
+            <Image
+              source={FigmaImages.logoHeader}
+              style={styles.logo}
+              contentFit="contain"
+            />
+          </View>
+        )}
+
+        {variant === 'section' && (
+          <View style={styles.row}>
+            {renderLeftBackButton()}
+            <View style={styles.titlePill}>
+              <Text style={styles.titlePillText}>{title}</Text>
+            </View>
+          </View>
+        )}
+
+        {variant === 'centerTitle' && (
+          <View style={styles.row}>
+            {renderBellButton()}
+            <Text style={styles.centerTitleText}>{title}</Text>
+            <AnimatedPressable
+              style={styles.circleBtn}
+              onPress={handleBack}
+              accessibilityRole="button"
+              accessibilityLabel="رجوع">
+              <FigmaSvg.IconArrowCircleRight width={22} height={22} />
+            </AnimatedPressable>
+          </View>
+        )}
+      </Animated.View>
     </View>
   );
 }

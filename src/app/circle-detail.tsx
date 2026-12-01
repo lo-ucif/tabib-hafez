@@ -1,18 +1,25 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { MotionDurations } from '@/animations/constants';
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
 import { FigmaImages, FigmaSvg } from '@/components/FigmaIcons';
+import {
+  AnimatedPressable,
+  Collapsible,
+  FadeInView,
+  useToast,
+} from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { CIRCLE_LEADERBOARD } from '@/data/mockData';
@@ -28,8 +35,34 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function CircleDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { showToast } = useToast();
+  const reducedMotion = useReducedMotion();
   const { circles, sessions, setSessionRsvp } = useApp();
   const [viewMode, setViewMode] = useState<'overview' | 'queue'>('overview');
+  const [howExpanded, setHowExpanded] = useState(true);
+
+  const scrollY = useSharedValue(0);
+  const chevronDeg = useSharedValue(180);
+
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
+
+  const toggleHow = () => {
+    const next = !howExpanded;
+    setHowExpanded(next);
+    if (!reducedMotion) {
+      chevronDeg.value = withTiming(next ? 180 : 0, {
+        duration: MotionDurations.ui,
+      });
+    }
+  };
+
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${chevronDeg.value}deg` }],
+  }));
 
   const circle = circles.find((c) => c.id === id) ?? circles[0];
   const nextSession = sessions[0];
@@ -38,15 +71,18 @@ export default function CircleDetailScreen() {
 
   return (
     <AppBackground>
-      <AppHeader variant="section" title="معلومات الحلقة" />
-      <ScrollView
+      <AppHeader variant="section" title="معلومات الحلقة" scrollY={scrollY} />
+      <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}>
         {/* Mode Switcher */}
-        <View style={styles.modeRow}>
-          <Pressable
+        <FadeInView index={0} style={styles.modeRow}>
+          <AnimatedPressable
             style={[styles.modePill, viewMode === 'queue' && styles.modePillActive]}
+            haptic="selection"
             onPress={() => setViewMode('queue')}>
             <Text
               style={[
@@ -55,12 +91,13 @@ export default function CircleDetailScreen() {
               ]}>
               ترتيب التسميع والحضور
             </Text>
-          </Pressable>
-          <Pressable
+          </AnimatedPressable>
+          <AnimatedPressable
             style={[
               styles.modePill,
               viewMode === 'overview' && styles.modePillActive,
             ]}
+            haptic="selection"
             onPress={() => setViewMode('overview')}>
             <Text
               style={[
@@ -69,13 +106,12 @@ export default function CircleDetailScreen() {
               ]}>
               نظرة عامة
             </Text>
-          </Pressable>
-        </View>
+          </AnimatedPressable>
+        </FadeInView>
 
         {viewMode === 'overview' ? (
           <>
-            {/* Circle Info Hero Card */}
-            <View style={styles.card}>
+            <FadeInView index={1} style={styles.card}>
               <View style={styles.heroHeaderRow}>
                 <View style={styles.goldIconBox}>
                   <Image
@@ -100,51 +136,58 @@ export default function CircleDetailScreen() {
                 <Row label="نوع الحلقة :" value={circle.type} />
               </View>
 
-              <Pressable
+              <AnimatedPressable
                 style={styles.callBtn}
+                haptic="medium"
                 onPress={() =>
                   Alert.alert('الاتصال بالمعلم', `جاري التواصل مع ${circle.teacher}`)
                 }>
                 <FigmaSvg.IconCall width={16} height={16} />
                 <Text style={styles.callBtnText}>الاتصال بالمعلم</Text>
-              </Pressable>
-            </View>
+              </AnimatedPressable>
+            </FadeInView>
 
-            {/* Next Session Card */}
             {nextSession && (
-              <View style={styles.card}>
+              <FadeInView index={2} style={styles.card}>
                 <View style={styles.mintPill}>
                   <Text style={styles.mintPillText}>الحصة القادمة</Text>
                 </View>
                 <Row label="التاريخ :" value={nextSession.date} />
                 <Row label="الوقت :" value={nextSession.time} />
                 <View style={styles.rsvpRow}>
-                  <Pressable
+                  <AnimatedPressable
                     style={[
                       styles.attendBtn,
                       nextSession.rsvp === 'attending' && styles.selectedBorder,
                     ]}
-                    onPress={() => setSessionRsvp(nextSession.id, 'attending')}>
+                    haptic="success"
+                    onPress={() => {
+                      setSessionRsvp(nextSession.id, 'attending');
+                      showToast({ message: 'تم تأكيد حضورك في الحصة', tone: 'success' });
+                    }}>
                     <Text style={styles.attendBtnText}>
                       {nextSession.rsvp === 'attending' ? '✓ سأحضر' : 'سأحضر'}
                     </Text>
-                  </Pressable>
-                  <Pressable
+                  </AnimatedPressable>
+                  <AnimatedPressable
                     style={[
                       styles.absentBtn,
                       nextSession.rsvp === 'absent' && styles.selectedBorder,
                     ]}
-                    onPress={() => setSessionRsvp(nextSession.id, 'absent')}>
+                    haptic="medium"
+                    onPress={() => {
+                      setSessionRsvp(nextSession.id, 'absent');
+                      showToast({ message: 'تم تسجيل الاعتذار عن الحصة', tone: 'info' });
+                    }}>
                     <Text style={styles.absentBtnText}>
                       {nextSession.rsvp === 'absent' ? '✓ سأغيب' : 'سأغيب'}
                     </Text>
-                  </Pressable>
+                  </AnimatedPressable>
                 </View>
-              </View>
+              </FadeInView>
             )}
 
-            {/* Previous Session Card */}
-            <View style={styles.card}>
+            <FadeInView index={3} style={styles.card}>
               <View style={styles.mintPill}>
                 <Text style={styles.mintPillText}>الحصة السابقة</Text>
               </View>
@@ -154,41 +197,45 @@ export default function CircleDetailScreen() {
                 <Text style={styles.statusBoxValue}>مؤكد</Text>
                 <Text style={styles.kvLbl}>الحالة :</Text>
               </View>
-            </View>
+            </FadeInView>
 
-            {/* Leaderboard Summary Card */}
-            <View style={styles.card}>
+            <FadeInView index={4} style={styles.card}>
               <View style={styles.mintPill}>
                 <Text style={styles.mintPillText}>لوحة ترتيبي الحلقة</Text>
               </View>
               <Row label="الترتيب :" value="1" />
               <Row label="الدرجات :" value="30/100" />
               <Row label="الحضور :" value="70 %" />
-            </View>
+            </FadeInView>
 
-            {/* How Ranking Works */}
-            <View style={styles.card}>
-              <Text style={styles.howTitle}>كيف يحسب الترتيب؟</Text>
-              <Text style={styles.howBody}>
-                يعتمد الترتيب على مجموع النقاط التالية:{'\n'}
-                آيات الحفظ المتقنة: كل آية متقنة = نقطة واحدة{'\n'}
-                الحضور: كل حصة حضور = 10 نقاط{'\n'}
-                معدل درجات التسميع: يضاف مباشرة للنقاط
-              </Text>
-            </View>
+            <FadeInView index={5} style={styles.card}>
+              <AnimatedPressable style={styles.howHeader} onPress={toggleHow}>
+                <Animated.Text style={[styles.chevron, chevronStyle]}>
+                  ⌄
+                </Animated.Text>
+                <Text style={styles.howTitle}>كيف يحسب الترتيب؟</Text>
+              </AnimatedPressable>
+              <Collapsible expanded={howExpanded}>
+                <Text style={styles.howBody}>
+                  يعتمد الترتيب على مجموع النقاط التالية:{'\n'}
+                  آيات الحفظ المتقنة: كل آية متقنة = نقطة واحدة{'\n'}
+                  الحضور: كل حصة حضور = 10 نقاط{'\n'}
+                  معدل درجات التسميع: يضاف مباشرة للنقاط
+                </Text>
+              </Collapsible>
+            </FadeInView>
           </>
         ) : (
           <>
-            {/* Live Queue Banner (740:4672) */}
-            <View style={styles.card}>
+            <FadeInView index={1} style={styles.card}>
               <View style={styles.mintPill}>
                 <Text style={styles.mintPillText}>الحصة القادمة</Text>
               </View>
               <Row label="التاريخ :" value="2026-07-12" />
               <Row label="الوقت :" value="18:00" />
-            </View>
+            </FadeInView>
 
-            <View style={styles.card}>
+            <FadeInView index={2} style={styles.card}>
               <View style={styles.queueTopRow}>
                 <View style={styles.tealTag}>
                   <Text style={styles.tealTagText}>تسجيل دوري / مسجل</Text>
@@ -201,11 +248,12 @@ export default function CircleDetailScreen() {
                 </Text>
                 <Text style={styles.kvLbl}>الحالة :</Text>
               </View>
-            </View>
+            </FadeInView>
 
-            {CIRCLE_LEADERBOARD.map((student) => (
-              <View
+            {CIRCLE_LEADERBOARD.map((student, idx) => (
+              <FadeInView
                 key={student.rank}
+                index={idx + 3}
                 style={[
                   styles.studentCard,
                   student.isCurrentUser && styles.studentCardHighlight,
@@ -222,11 +270,11 @@ export default function CircleDetailScreen() {
                   <Text style={styles.studentRank}>الترتيب :{student.rank}</Text>
                   <Text style={styles.studentName}>{student.name}</Text>
                 </View>
-              </View>
+              </FadeInView>
             ))}
           </>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </AppBackground>
   );
 }
@@ -390,6 +438,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Palette.mutedText,
   },
+  howHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  chevron: {
+    fontSize: 18,
+    color: Palette.navy,
+  },
   howTitle: {
     fontFamily: FontFamily.bold,
     fontSize: 15,
@@ -402,6 +459,7 @@ const styles = StyleSheet.create({
     color: Palette.mutedText,
     textAlign: 'right',
     lineHeight: 22,
+    paddingTop: 4,
   },
   queueTopRow: {
     flexDirection: 'row',

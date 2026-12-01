@@ -1,9 +1,20 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import { AppBackground } from '@/components/AppBackground';
 import { AppHeader } from '@/components/AppHeader';
+import { EpisodesIcon } from '@/components/FigmaIcons';
+import {
+  AnimatedEmptyState,
+  AnimatedPressable,
+  FadeInView,
+  useToast,
+} from '@/components/animated';
 import { FontFamily, Palette, Radii, Shadows } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 
@@ -11,8 +22,16 @@ type CircleFilter = 'available' | 'pending' | 'enrolled';
 
 export default function CirclesScreen() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { circles, enrollInCircle } = useApp();
   const [filter, setFilter] = useState<CircleFilter>('enrolled');
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollY.value = e.contentOffset.y;
+    },
+  });
 
   const visible = circles.filter((c) => c.status === filter);
 
@@ -24,25 +43,28 @@ export default function CirclesScreen() {
 
   return (
     <AppBackground>
-      <AppHeader variant="section" title="حلقاتي" />
-      <ScrollView
+      <AppHeader variant="section" title="حلقاتي" scrollY={scrollY} />
+      <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.introCard}>
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}>
+        <FadeInView index={0} style={styles.introCard}>
           <Text style={styles.introTitle}>هنا يمكنك الاطلاع على جميع الحلقات</Text>
           <Text style={styles.introBody}>
             بعض الحلقات لن تُفتح إلا في الوقت المُحدد لها يمكنك الاطلاع على ملاحظات الحلقات السابقة التي نشرها أستاذك
           </Text>
-        </View>
+        </FadeInView>
 
-        <View style={styles.tabsRow}>
+        <FadeInView index={1} style={styles.tabsRow}>
           {tabs.map((tab) => {
             const active = filter === tab.key;
             return (
-              <Pressable
+              <AnimatedPressable
                 key={tab.key}
                 style={[styles.tabPill, active && styles.tabPillActive]}
+                haptic="selection"
                 onPress={() => setFilter(tab.key)}>
                 <Text
                   style={[
@@ -51,56 +73,67 @@ export default function CirclesScreen() {
                   ]}>
                   {tab.label}
                 </Text>
-              </Pressable>
+              </AnimatedPressable>
             );
           })}
-        </View>
+        </FadeInView>
 
         {visible.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>لا توجد حلقات في هذا القسم حالياً</Text>
-          </View>
+          <AnimatedEmptyState
+            title="لا توجد حلقات في هذا القسم حالياً"
+            subtitle="جرّب استعراض الحلقات المتاحة للتسجيل"
+            icon={<EpisodesIcon size={36} />}
+          />
         ) : (
-          visible.map((circle) => (
-            <Pressable
-              key={circle.id}
-              style={styles.circleCard}
-              onPress={() =>
-                router.push({
-                  pathname: '/circle-detail',
-                  params: { id: circle.id },
-                })
-              }>
-              <View style={styles.cardHeaderPill}>
-                <Text style={styles.cardTitle}>{circle.title}</Text>
-              </View>
+          visible.map((circle, idx) => (
+            <FadeInView key={circle.id} index={idx + 2} animateLayout>
+              <AnimatedPressable
+                style={styles.circleCard}
+                scaleDown={0.98}
+                onPress={() =>
+                  router.push({
+                    pathname: '/circle-detail',
+                    params: { id: circle.id },
+                  })
+                }>
+                <View style={styles.cardHeaderPill}>
+                  <Text style={styles.cardTitle}>{circle.title}</Text>
+                </View>
 
-              <View style={styles.kvGroup}>
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvVal}>{circle.teacher}</Text>
-                  <Text style={styles.kvLbl}>اسم المعلمة :</Text>
+                <View style={styles.kvGroup}>
+                  <View style={styles.kvRow}>
+                    <Text style={styles.kvVal}>{circle.teacher}</Text>
+                    <Text style={styles.kvLbl}>اسم المعلمة :</Text>
+                  </View>
+                  <View style={styles.kvRow}>
+                    <Text style={styles.kvVal}>{circle.schedule}</Text>
+                    <Text style={styles.kvLbl}>الجدول:</Text>
+                  </View>
+                  <View style={styles.kvRow}>
+                    <Text style={styles.kvVal}>{circle.date}</Text>
+                    <Text style={styles.kvLbl}>تاريخ التسجيل :</Text>
+                  </View>
                 </View>
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvVal}>{circle.schedule}</Text>
-                  <Text style={styles.kvLbl}>الجدول:</Text>
-                </View>
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvVal}>{circle.date}</Text>
-                  <Text style={styles.kvLbl}>تاريخ التسجيل :</Text>
-                </View>
-              </View>
 
-              {circle.status === 'available' && (
-                <Pressable
-                  style={styles.enrollBtn}
-                  onPress={() => enrollInCircle(circle.id)}>
-                  <Text style={styles.enrollBtnText}>طلب التسجيل في الحلقة</Text>
-                </Pressable>
-              )}
-            </Pressable>
+                {circle.status === 'available' && (
+                  <AnimatedPressable
+                    style={styles.enrollBtn}
+                    haptic="success"
+                    onPress={() => {
+                      enrollInCircle(circle.id);
+                      showToast({
+                        message: `تم إرسال طلب التسجيل في ${circle.title}`,
+                        tone: 'success',
+                      });
+                    }}>
+                    <Text style={styles.enrollBtnText}>طلب التسجيل في الحلقة</Text>
+                  </AnimatedPressable>
+                )}
+              </AnimatedPressable>
+            </FadeInView>
           ))
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </AppBackground>
   );
 }
@@ -205,16 +238,5 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     fontSize: 13,
     color: Palette.white,
-  },
-  emptyCard: {
-    backgroundColor: Palette.white,
-    borderRadius: Radii.lg,
-    padding: 24,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontFamily: FontFamily.medium,
-    fontSize: 14,
-    color: Palette.mutedText,
   },
 });
